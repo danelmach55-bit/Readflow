@@ -1,0 +1,38 @@
+---
+description: Readflow project memory (architecture + key flows)
+alwaysApply: true
+---
+
+# Readflow — Project Memory
+
+## What this is
+- **Single-page app** built with **Vite + React**.
+- **No backend**. Everything runs in the browser.
+
+## Where the code is
+- **Bootstrap**: `index.html` → `src/main.jsx` (renders `<App />`).
+- **Core app**: `src/App.jsx` contains nearly all logic + all UI “screens”.
+- **Styling**: `src/App.css` (theme + layout), `src/index.css` (root sizing).
+
+## Core concepts
+- **Navigation**: no router; a `screen` string state selects which “screen” renders (`home`, `library`, `reader`, `vocabulary`, `quiz`).
+- **Persistence**
+  - `localStorage`: book metadata, saved words, reading progress, theme mode, daily goal/progress.
+  - `localforage`: stores the actual uploaded PDF `File` blobs under keys like `book_file_<id>`.
+
+## Reader flow (PDF)
+- Upload PDF → `uploadBook()` stores file in `localforage`, book meta in `localStorage`.
+- Open book → `openBook()` loads file from `localforage`, restores last page from `readingProgress`, switches to `reader`.
+- Render → `react-pdf` `<Document file={pdfFile}>` + `<Page pageNumber={pageNumber} width={readerPageWidth * pageScale} />`.
+- pdf.js worker configured at top of `src/App.jsx` via `pdfjs.GlobalWorkerOptions.workerSrc = new URL(..., import.meta.url).toString()`.
+
+## Word selection + translation/definition
+- Trigger: `onMouseUp={handleTextSelection}` in reader area.
+- Validation: only single A–Z word (cleaned/trimmed).
+- Definition: `dictionaryapi.dev` (English definition).
+- Translation: MyMemory `langpair=en|he`.
+- Result shown in a “word panel”; user can save the word to vocabulary.
+
+## Vocabulary + quiz
+- Saved words live in state + `localStorage` (deduped via normalization helpers).
+- Quiz samples from saved words (shuffled) and compares typed answer with stored translation.
